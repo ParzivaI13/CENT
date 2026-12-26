@@ -1,20 +1,41 @@
-import { Component, inject, OnInit, ViewChild, DestroyRef, ChangeDetectorRef, effect } from '@angular/core';
+import { Component, inject, OnInit, ViewChild, DestroyRef, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Auth, signOut, user, User } from '@angular/fire/auth';
-import { Observable, Subject } from 'rxjs';
-import { debounceTime } from 'rxjs/operators';
+import { EMPTY, merge, Observable, Subject } from 'rxjs';
+import { catchError, debounceTime, switchMap, tap } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ThreeCanvas } from '../three-canvas/three-canvas';
-import { PalletListItem } from '../three-canvas/three-canvas';
-import { StorageService, TrailerPreset, CargoPreset, LayoutSnapshot } from '../../services/storage.service';
+import {
+  CargoPreset,
+  LayoutSnapshot,
+  PackingInputItem,
+  PalletListItem,
+  TrailerPreset,
+} from '../../models/cargo.models';
+import { StorageService } from '../../services/storage.service';
 import { ExportService } from '../../services/export.service';
 import { I18nService } from '../../services/i18n.service';
 import { ThemeService } from '../../services/theme.service';
+import { PackingRegistryService } from '../../packing/packing-registry.service';
+import { randomHexColor } from '../../utils/color.utils';
+import { LiveEditorSidebar, CustomPalletRequest } from './live-editor-sidebar/live-editor-sidebar';
+import { PalletListSidebar } from './pallet-list-sidebar/pallet-list-sidebar';
+import { AutoLoadModal } from './modals/auto-load-modal';
+import { HistoryModal } from './modals/history-modal';
+import { PresetModals, SaveCargoRequest, SaveTrailerRequest } from './modals/preset-modals';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [FormsModule, ThreeCanvas],
+  imports: [
+    FormsModule,
+    ThreeCanvas,
+    LiveEditorSidebar,
+    PalletListSidebar,
+    AutoLoadModal,
+    HistoryModal,
+    PresetModals,
+  ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -29,13 +50,14 @@ export class Dashboard implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   readonly i18n = inject(I18nService);
   readonly themeService = inject(ThemeService);
+  readonly packingRegistry = inject(PackingRegistryService);
 
   readonly currentUser$: Observable<User | null> = user(this.auth);
   userEmail = '';
   userId = '';
 
-  /** Active view mode */
-  activeMode: '2d' | '3d' = '3d';
+  /** Active view mode — 2D top view by default */
+  activeMode: '2d' | '3d' = '2d';
 
   /** Pop-down selector states */
   showTrailersDropdown = false;
@@ -70,36 +92,15 @@ export class Dashboard implements OnInit {
   cargoTypes: CargoPreset[] = [];
   layoutHistory: LayoutSnapshot[] = [];
 
-  /** Form models — Trailer */
-  trailerName = '';
-  newTrailerL = 12.0;
-  newTrailerW = 2.5;
-  newTrailerH = 2.7;
-
-  /** Form models — Cargo */
-  cargoName = '';
-  newCargoL = 1.2;
-  newCargoW = 1.0;
-  newCargoH = 1.6;
-  cargoStackable = false;
-
   /** Auto Optimize */
   autoOptimizeAll = false;
 
-  /** Live Editor State */
+  /** Live Editor trailer dimensions */
   liveTrailerL = 12.0;
   liveTrailerW = 2.5;
   liveTrailerH = 2.7;
 
-  customPalletName = '';
-  private isCustomPalletNameDirty = false;
-  customPalletL = 1.2;
-  customPalletW = 1.0;
-  customPalletH = 1.6;
-  customPalletStackable = false;
-
-  /** Auto-loadout */
-  autoLoadItems: { preset: CargoPreset; quantity: number }[] = [];
+  /** Auto-loadout result */
   autoLoadResult: { placed: number; total: number } | null = null;
 
   /** Toast notifications */
@@ -113,74 +114,71 @@ export class Dashboard implements OnInit {
   private readonly layoutSave$ = new Subject<LayoutSnapshot>();
 
   constructor() {
-    effect(() => {
-      // Reactively keep custom pallet name synced to current language until edited
-      this.i18n.lang();
-      if (!this.isCustomPalletNameDirty) {
-        this.customPalletName = this.i18n.t('editor.customPalletTitle');
-      }
-    });
-
-    this.layoutSave$.pipe(
-      debounceTime(2000),
-      takeUntilDestroyed()
-    ).subscribe((snapshot) => {
-      if (this.userId) {
-        this.storageService.saveLayout(this.userId, snapshot).catch(err => {
-          console.error('[Firestore] Failed to auto-save layout', err);
-        });
-      }
-    });
+    this.layoutSave$
+      .pipe(debounceTime(2000), takeUntilDestroyed())
+      .subscribe((snapshot) => {
+        if (this.userId) {
+          this.storageService.saveLayout(this.userId, snapshot).catch((err) => {
+            console.error('[Firestore] Failed to auto-save layout', err);
+          });
+        }
+      });
   }
 
   ngOnInit(): void {
     this.currentUser$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((u) => {
-        if (u) {
+      .pipe(
+        switchMap((u) => {
+          if (!u) {
+            this.userEmail = this.i18n.t('dashboard.logisticsDriver');
+            this.userId = '';
+            this.trailers = [];
+            this.cargoTypes = [];
+            this.layoutHistory = [];
+            this.cdr.detectChanges();
+            return EMPTY;
+          }
+
           this.userEmail = u.email || this.i18n.t('dashboard.logisticsDriver');
           this.userId = u.uid;
-          this.subscribeToFirestore(u.uid);
-        } else {
-          this.userEmail = this.i18n.t('dashboard.logisticsDriver');
-          this.userId = '';
-          this.trailers = [];
-          this.cargoTypes = [];
-        }
-        this.cdr.detectChanges();
-      });
-  }
-
-  private subscribeToFirestore(uid: string): void {
-    this.storageService.getTrailers(uid)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (data) => { 
-          this.trailers = data; 
           this.cdr.detectChanges();
-        },
-        error: (err) => { console.error('[Firestore] Trailers error:', err); },
-      });
 
-    this.storageService.getCargoTypes(uid)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (data) => { 
-          this.cargoTypes = data; 
-          this.cdr.detectChanges();
-        },
-        error: (err) => { console.error('[Firestore] Cargo error:', err); },
-      });
-
-    this.storageService.getLayouts(uid)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (data) => {
-          this.layoutHistory = data;
-          this.cdr.detectChanges();
-        },
-        error: (err) => { console.error('[Firestore] Layouts error:', err); }
-      });
+          return merge(
+            this.storageService.getTrailers(u.uid).pipe(
+              tap((data) => {
+                this.trailers = data;
+                this.cdr.detectChanges();
+              }),
+              catchError((err) => {
+                console.error('[Firestore] Trailers error:', err);
+                return EMPTY;
+              })
+            ),
+            this.storageService.getCargoTypes(u.uid).pipe(
+              tap((data) => {
+                this.cargoTypes = data;
+                this.cdr.detectChanges();
+              }),
+              catchError((err) => {
+                console.error('[Firestore] Cargo error:', err);
+                return EMPTY;
+              })
+            ),
+            this.storageService.getLayouts(u.uid).pipe(
+              tap((data) => {
+                this.layoutHistory = data;
+                this.cdr.detectChanges();
+              }),
+              catchError((err) => {
+                console.error('[Firestore] Layouts error:', err);
+                return EMPTY;
+              })
+            )
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe();
   }
 
   async logout(): Promise<void> {
@@ -243,9 +241,7 @@ export class Dashboard implements OnInit {
   // ─── Pallet Spawning ─────────────────────────────────────
 
   spawnFromPreset(c: CargoPreset): void {
-    if (this.canvasRef) {
-      this.canvasRef.spawnPalletFromPreset(c);
-    }
+    this.canvasRef?.spawnPalletFromPreset(c);
   }
 
   // ─── Canvas Event Handlers ───────────────────────────────
@@ -254,10 +250,6 @@ export class Dashboard implements OnInit {
     this.selectedPalletId = id;
     if (!id) {
       this.edgeRotatePos = null;
-    } else {
-      if (this.canvasRef) {
-        // Dimensions update for live editing removed
-      }
     }
   }
 
@@ -278,9 +270,7 @@ export class Dashboard implements OnInit {
   }
 
   onSidebarPalletClick(id: string): void {
-    if (this.canvasRef) {
-      this.canvasRef.selectPalletById(id);
-    }
+    this.canvasRef?.selectPalletById(id);
   }
 
   onSidebarPalletDimChange(item: PalletListItem): void {
@@ -294,65 +284,55 @@ export class Dashboard implements OnInit {
   }
 
   onSidebarPalletNameChange(item: PalletListItem): void {
-    if (this.canvasRef) {
-      this.canvasRef.updatePalletNameById(item.id, item.name);
-    }
+    this.canvasRef?.updatePalletNameById(item.id, item.name);
   }
 
   onSidebarPalletColorChange(item: PalletListItem): void {
-    if (this.canvasRef) {
-      this.canvasRef.updatePalletColor(item.id, item.color);
-    }
+    this.canvasRef?.updatePalletColor(item.id, item.color);
   }
 
   deleteSidebarPallet(id: string): void {
-    if (this.canvasRef) {
-      this.canvasRef.deletePalletById(id);
-      if (this.selectedPalletId === id) {
-        this.selectedPalletId = null;
-        this.edgeRotatePos = null;
-      }
+    if (!this.canvasRef) return;
+    this.canvasRef.deletePalletById(id);
+    if (this.selectedPalletId === id) {
+      this.selectedPalletId = null;
+      this.edgeRotatePos = null;
     }
   }
 
   // ─── Live Editing Handlers ───────────────────────────────
 
   onLiveTrailerEdit(): void {
-    if (this.canvasRef) {
-      this.canvasRef.applyTrailerDimensions(this.liveTrailerL, this.liveTrailerW, this.liveTrailerH);
-      this.activeTrailer.length = this.liveTrailerL;
-      this.activeTrailer.width = this.liveTrailerW;
-      this.activeTrailer.height = this.liveTrailerH;
-    }
-  }
-
-  onCustomPalletNameInput(): void {
-    this.isCustomPalletNameDirty = true;
-  }
-
-  spawnCustomPallet(): void {
     if (!this.canvasRef) return;
-    const l = Number(this.customPalletL);
-    const w = Number(this.customPalletW);
-    const h = Number(this.customPalletH);
+    this.canvasRef.applyTrailerDimensions(this.liveTrailerL, this.liveTrailerW, this.liveTrailerH);
+    this.activeTrailer.length = this.liveTrailerL;
+    this.activeTrailer.width = this.liveTrailerW;
+    this.activeTrailer.height = this.liveTrailerH;
+  }
+
+  spawnCustomPallet(req: CustomPalletRequest): void {
+    if (!this.canvasRef) return;
+    const l = Number(req.length);
+    const w = Number(req.width);
+    const h = Number(req.height);
 
     if (!l || !w || !h || l <= 0 || w <= 0 || h <= 0) {
       this.showToast(this.i18n.t('toast.invalidCargoDimensions'), 'error');
       return;
     }
 
-    const palletName = this.customPalletName.trim() || this.i18n.t('editor.customPalletTitle');
+    const palletName = req.name.trim() || this.i18n.t('editor.customPalletTitle');
 
     const customPreset: CargoPreset = {
-      id: `custom-${crypto.randomUUID().substring(0, 8)}`,
+      id: this.generateId('custom'),
       name: palletName,
       length: l,
       width: w,
       height: h,
-      color: this.randomHslColor(),
-      stackable: this.customPalletStackable,
+      color: randomHexColor(),
+      stackable: req.stackable,
     };
-    
+
     this.canvasRef.spawnPalletFromPreset(customPreset);
   }
 
@@ -363,26 +343,24 @@ export class Dashboard implements OnInit {
   }
 
   deleteSelectedPallet(): void {
-    if (this.canvasRef) {
-      this.canvasRef.deleteSelected();
-      this.selectedPalletId = null;
-      this.edgeRotatePos = null;
-    }
+    if (!this.canvasRef) return;
+    this.canvasRef.deleteSelected();
+    this.selectedPalletId = null;
+    this.edgeRotatePos = null;
   }
 
   clearAllPallets(): void {
-    if (this.canvasRef) {
-      this.canvasRef.resetLoad();
-      this.selectedPalletId = null;
-      this.edgeRotatePos = null;
-    }
+    if (!this.canvasRef) return;
+    this.canvasRef.resetLoad();
+    this.selectedPalletId = null;
+    this.edgeRotatePos = null;
   }
 
   edgeRotate(): void {
     this.canvasRef?.rotateSelected();
   }
 
-  // ─── Modals ──────────────────────────────────────────────
+  // ─── Modals & Mobile Sidebars ────────────────────────────
 
   private closeAllOverlays(): void {
     this.showTrailersDropdown = false;
@@ -405,24 +383,20 @@ export class Dashboard implements OnInit {
 
   openAddTrailerModal(): void {
     this.closeAllOverlays();
-    this.resetTrailerForm();
     this.showAddTrailerModal = true;
   }
 
   closeAddTrailerModal(): void {
     this.showAddTrailerModal = false;
-    this.resetTrailerForm();
   }
 
   openAddCargoModal(): void {
     this.closeAllOverlays();
-    this.resetCargoForm();
     this.showAddCargoModal = true;
   }
 
   closeAddCargoModal(): void {
     this.showAddCargoModal = false;
-    this.resetCargoForm();
   }
 
   // ─── History / Layout Restore Modal ──────────────────────
@@ -437,14 +411,9 @@ export class Dashboard implements OnInit {
   }
 
   restoreLayout(snapshot: LayoutSnapshot): void {
-    if (this.canvasRef) {
-      this.canvasRef.loadFromSnapshot(snapshot, false);
-      this.closeHistoryModal();
-    }
-  }
-
-  formatDate(timestamp: number): string {
-    return new Date(timestamp).toLocaleString();
+    if (!this.canvasRef) return;
+    this.canvasRef.loadFromSnapshot(snapshot, false);
+    this.closeHistoryModal();
   }
 
   // ─── Undo / Redo / Re-optimize ────────────────────────────
@@ -458,43 +427,30 @@ export class Dashboard implements OnInit {
   }
 
   reoptimizeScene(): void {
-    if (!this.canvasRef) return;
-    
-    // Gather all current items and quantities
-    const itemMap = new Map<string, { preset: CargoPreset; quantity: number }>();
-    for (const item of this.palletList) {
-      // Re-construct preset from pallet list item
-      const preset: CargoPreset = {
+    if (!this.canvasRef || this.palletList.length === 0) return;
+
+    const items: PackingInputItem[] = this.palletList.map((item) => ({
+      preset: {
         id: item.id,
         name: item.name,
         length: item.length,
         width: item.width,
         height: item.height,
         color: item.color,
-        stackable: item.stackable
-      };
-      
-      const key = `${preset.name}-${preset.length}-${preset.width}-${preset.height}`;
-      if (!itemMap.has(key)) {
-        itemMap.set(key, { preset, quantity: 1 });
-      } else {
-        itemMap.get(key)!.quantity++;
-      }
-    }
-    
-    const items = Array.from(itemMap.values());
-    if (items.length > 0) {
-      this.canvasRef.autoLoadPallets(items);
-      this.selectedPalletId = null;
-      this.edgeRotatePos = null;
-    }
+        stackable: item.stackable,
+      },
+      quantity: 1,
+    }));
+
+    this.canvasRef.autoLoadPallets(items);
+    this.selectedPalletId = null;
+    this.edgeRotatePos = null;
   }
 
   // ─── Auto-Loadout Modal ───────────────────────────────────
 
   openAutoLoadModal(): void {
     this.closeAllOverlays();
-    this.autoLoadItems = this.cargoTypes.map(c => ({ preset: c, quantity: 0 }));
     this.autoLoadResult = null;
     this.showAutoLoadModal = true;
   }
@@ -504,68 +460,24 @@ export class Dashboard implements OnInit {
     this.autoLoadResult = null;
   }
 
-  incrementQty(item: { preset: CargoPreset; quantity: number }): void {
-    item.quantity++;
-  }
-
-  decrementQty(item: { preset: CargoPreset; quantity: number }): void {
-    if (item.quantity > 0) item.quantity--;
-  }
-
-  getTotalAutoLoadQty(): number {
-    return this.autoLoadItems.reduce((sum, i) => sum + i.quantity, 0);
-  }
-
-  executeAutoLoad(): void {
-    if (!this.canvasRef) return;
-    const items = this.autoLoadItems.filter(i => i.quantity > 0);
-    if (items.length === 0) return;
-
+  executeAutoLoad(items: PackingInputItem[]): void {
+    if (!this.canvasRef || items.length === 0) return;
     this.autoLoadResult = this.canvasRef.autoLoadPallets(items);
     this.selectedPalletId = null;
     this.edgeRotatePos = null;
   }
 
-  /** Get localized auto-load result text */
-  getAutoLoadResultText(): string {
-    if (!this.autoLoadResult) return '';
-    const { placed, total } = this.autoLoadResult;
-    if (placed === total) {
-      return this.i18n.t('dashboard.modal.allPlaced', { placed });
-    }
-    return this.i18n.t('dashboard.modal.partialPlaced', {
-      placed,
-      total,
-      remaining: total - placed,
-    });
-  }
-
-  private resetTrailerForm(): void {
-    this.trailerName = '';
-    this.newTrailerL = 12.0;
-    this.newTrailerW = 2.5;
-    this.newTrailerH = 2.7;
-  }
-
-  private resetCargoForm(): void {
-    this.cargoName = '';
-    this.newCargoL = 1.2;
-    this.newCargoW = 1.0;
-    this.newCargoH = 1.6;
-    this.cargoStackable = false;
-  }
-
   // ─── Trailer CRUD ────────────────────────────────────────
 
-  async addTrailer(): Promise<void> {
-    if (!this.trailerName.trim()) {
+  async addTrailer(req: SaveTrailerRequest): Promise<void> {
+    if (!req.name.trim()) {
       this.showToast(this.i18n.t('toast.trailerNameRequired'), 'error');
       return;
     }
 
-    const l = Number(this.newTrailerL);
-    const w = Number(this.newTrailerW);
-    const h = Number(this.newTrailerH);
+    const l = Number(req.length);
+    const w = Number(req.width);
+    const h = Number(req.height);
 
     if (!l || !w || !h || l <= 0 || w <= 0 || h <= 0 || !isFinite(l) || !isFinite(w) || !isFinite(h)) {
       this.showToast(this.i18n.t('toast.invalidTrailerDimensions'), 'error');
@@ -579,7 +491,7 @@ export class Dashboard implements OnInit {
 
     const newPreset: TrailerPreset = {
       id: this.generateId('t'),
-      name: this.trailerName,
+      name: req.name,
       length: l,
       width: w,
       height: h,
@@ -614,15 +526,15 @@ export class Dashboard implements OnInit {
 
   // ─── Cargo CRUD ──────────────────────────────────────────
 
-  async addCargo(): Promise<void> {
-    if (!this.cargoName.trim()) {
+  async addCargo(req: SaveCargoRequest): Promise<void> {
+    if (!req.name.trim()) {
       this.showToast(this.i18n.t('toast.cargoNameRequired'), 'error');
       return;
     }
 
-    const l = Number(this.newCargoL);
-    const w = Number(this.newCargoW);
-    const h = Number(this.newCargoH);
+    const l = Number(req.length);
+    const w = Number(req.width);
+    const h = Number(req.height);
 
     if (!l || !w || !h || l <= 0 || w <= 0 || h <= 0 || !isFinite(l) || !isFinite(w) || !isFinite(h)) {
       this.showToast(this.i18n.t('toast.invalidCargoDimensions'), 'error');
@@ -636,12 +548,12 @@ export class Dashboard implements OnInit {
 
     const newPreset: CargoPreset = {
       id: this.generateId('c'),
-      name: this.cargoName,
+      name: req.name,
       length: l,
       width: w,
       height: h,
-      color: this.randomHslColor(),
-      stackable: this.cargoStackable,
+      color: randomHexColor(),
+      stackable: req.stackable,
     };
 
     this.closeAllOverlays();
@@ -677,11 +589,11 @@ export class Dashboard implements OnInit {
   }
 
   dismissToast(id: number): void {
-    const toast = this.toasts.find(t => t.id === id);
+    const toast = this.toasts.find((t) => t.id === id);
     if (toast) {
       toast.removing = true;
       setTimeout(() => {
-        this.toasts = this.toasts.filter(t => t.id !== id);
+        this.toasts = this.toasts.filter((t) => t.id !== id);
       }, 250);
     }
   }
@@ -699,11 +611,10 @@ export class Dashboard implements OnInit {
     this.isExportingJpg = true;
     try {
       const count = await this.exportService.exportLoadoutToJpg(this.activeTrailer, pallets);
-      const msg = this.i18n.t('toast.exportJpgSuccess').replace('{count}', count.toString());
-      this.showToast(msg, 'success');
+      this.showToast(this.i18n.t('toast.exportJpgSuccess', { count }), 'success');
     } catch (error) {
       console.error('Failed to export JPG images:', error);
-      this.showToast('Failed to export JPG images', 'error');
+      this.showToast(this.i18n.t('toast.exportJpgError'), 'error');
     } finally {
       this.isExportingJpg = false;
       this.cdr.markForCheck();
@@ -723,7 +634,7 @@ export class Dashboard implements OnInit {
       this.showToast(this.i18n.t('toast.exportJsonSuccess'), 'success');
     } catch (error) {
       console.error('Failed to export JSON:', error);
-      this.showToast('Failed to export JSON file', 'error');
+      this.showToast(this.i18n.t('toast.exportJsonError'), 'error');
     }
   }
 
@@ -744,7 +655,7 @@ export class Dashboard implements OnInit {
 
     try {
       const { trailer, layout, count } = await this.exportService.importPalletListFromJson(file);
-      
+
       if (this.canvasRef) {
         this.canvasRef.suppressNextTrailerReset();
       }
@@ -760,26 +671,41 @@ export class Dashboard implements OnInit {
       this.cdr.detectChanges();
 
       if (this.canvasRef && layout.pallets.length > 0) {
-        // Automatically pack imported pallets in the optimum way
-        const items = layout.pallets.map(p => ({
-          preset: { ...p.preset },
-          quantity: 1,
-        }));
+        const hasSavedCoords = layout.pallets.every(
+          (p) =>
+            typeof p.x === 'number' &&
+            Number.isFinite(p.x) &&
+            typeof p.y === 'number' &&
+            Number.isFinite(p.y) &&
+            typeof p.z === 'number' &&
+            Number.isFinite(p.z) &&
+            typeof p.rotationY === 'number' &&
+            Number.isFinite(p.rotationY)
+        );
 
-        const result = this.canvasRef.autoLoadPallets(items);
         this.selectedPalletId = null;
         this.edgeRotatePos = null;
 
-        if (result.placed < result.total) {
-          const warnMsg = this.i18n.t('dashboard.modal.partialPlaced', {
-            placed: result.placed,
-            total: count,
-            remaining: count - result.placed,
-          });
-          this.showToast(warnMsg, 'warning');
+        if (hasSavedCoords) {
+          this.canvasRef.loadFromSnapshot(layout, false);
+          this.showToast(this.i18n.t('toast.importJsonSuccess', { count: count.toString() }), 'success');
         } else {
-          const msg = this.i18n.t('toast.importJsonSuccess', { count: count.toString() });
-          this.showToast(msg, 'success');
+          const items: PackingInputItem[] = layout.pallets.map((p) => ({
+            preset: { ...p.preset },
+            quantity: 1,
+          }));
+          const result = this.canvasRef.autoLoadPallets(items);
+
+          if (result.placed < result.total) {
+            const warnMsg = this.i18n.t('dashboard.modal.partialPlaced', {
+              placed: result.placed,
+              total: count,
+              remaining: count - result.placed,
+            });
+            this.showToast(warnMsg, 'warning');
+          } else {
+            this.showToast(this.i18n.t('toast.importJsonSuccess', { count: count.toString() }), 'success');
+          }
         }
       }
     } catch (error: any) {
@@ -796,11 +722,5 @@ export class Dashboard implements OnInit {
 
   private generateId(prefix: string): string {
     return `${prefix}-${crypto.randomUUID().substring(0, 8)}`;
-  }
-
-  /** ponytail: random saturated color for visual variety */
-  private randomHslColor(): string {
-    const h = Math.floor(Math.random() * 360);
-    return `hsl(${h}, 70%, 55%)`;
   }
 }

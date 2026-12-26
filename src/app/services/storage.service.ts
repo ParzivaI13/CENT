@@ -5,42 +5,20 @@ import {
   doc,
   setDoc,
   deleteDoc,
-  onSnapshot
+  onSnapshot,
+  query,
+  orderBy,
+  limit,
 } from '@angular/fire/firestore';
 import { Observable } from 'rxjs';
+import {
+  TrailerPreset,
+  CargoPreset,
+  LayoutPalletInfo,
+  LayoutSnapshot,
+} from '../models/cargo.models';
 
-export interface TrailerPreset {
-  id: string;
-  name: string;
-  length: number;
-  width: number;
-  height: number;
-}
-
-export interface CargoPreset {
-  id: string;
-  name: string;
-  length: number;
-  width: number;
-  height: number;
-  color: string;
-  stackable: boolean;
-}
-
-export interface LayoutPalletInfo {
-  id: string;
-  preset: CargoPreset;
-  x: number;
-  y: number;
-  z: number;
-  rotationY: number;
-}
-
-export interface LayoutSnapshot {
-  id: string;
-  timestamp: number;
-  pallets: LayoutPalletInfo[];
-}
+export type { TrailerPreset, CargoPreset, LayoutPalletInfo, LayoutSnapshot };
 
 @Injectable({ providedIn: 'root' })
 export class StorageService {
@@ -122,15 +100,14 @@ export class StorageService {
   getLayouts(uid: string): Observable<LayoutSnapshot[]> {
     return new Observable<LayoutSnapshot[]>((subscriber) => {
       const colRef = collection(this.firestore, `users/${uid}/layouts`);
+      const q = query(colRef, orderBy('timestamp', 'desc'), limit(20));
       const unsubscribe = onSnapshot(
-        colRef,
+        q,
         (snapshot) => {
           const layouts: LayoutSnapshot[] = [];
           snapshot.forEach((docSnap) => {
             layouts.push({ id: docSnap.id, ...docSnap.data() } as LayoutSnapshot);
           });
-          // Sort by timestamp descending
-          layouts.sort((a, b) => b.timestamp - a.timestamp);
           this.ngZone.run(() => subscriber.next(layouts));
         },
         (error) => {

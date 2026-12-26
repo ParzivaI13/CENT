@@ -1,0 +1,83 @@
+<!-- Centered Glassmorphic Modal popup: Add Trailer -->
+@if (showAddTrailer()) {
+  <div class="center-dialog-backdrop" (click)="closeTrailer.emit()">
+    <div class="center-dialog-card" (click)="$event.stopPropagation()">
+      <div class="dialog-header">
+        <h4>{{ i18n.t('dashboard.modal.createTrailer') }}</h4>
+        <button class="btn-close-dialog" (click)="closeTrailer.emit()">✕</button>
+      </div>
+      <div class="dialog-body">
+        <form (ngSubmit)="onSubmitTrailer()" #tForm="ngForm" class="dialog-preset-form">
+          <div class="form-group-item">
+            <label for="tName">{{ i18n.t('dashboard.modal.profileLabel') }}</label>
+            <input type="text" id="tName" name="tName" [(ngModel)]="trailerName" [placeholder]="i18n.t('dashboard.modal.profilePlaceholder')" required>
+          </div>
+
+          <div class="form-grid-dimensions">
+            <div class="form-group-item">
+              <label for="tL">{{ i18n.t('dashboard.modal.length') }}</label>
+              <input type="number" id="tL" name="tL" [(ngModel)]="newTrailerL" step="0.1" min="1" max="25" required>
+            </div>
+            <div class="form-group-item">
+              <label for="tW">{{ i18n.t('dashboard.modal.width') }}</label>
+              <input type="number" id="tW" name="tW" [(ngModel)]="newTrailerW" step="0.1" min="1" max="5" required>
+            </div>
+            <div class="form-group-item">
+              <label for="tH">{{ i18n.t('dashboard.modal.height') }}</label>
+              <input type="number" id="tH" name="tH" [(ngModel)]="newTrailerH" step="0.1" min="1" max="5" required>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-dialog-submit">{{ i18n.t('dashboard.modal.saveTrailer') }}</button>
+        </form>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Centered Glassmorphic Modal popup: Add Pallet -->
+@if (showAddCargo()) {
+  <div class="center-dialog-backdrop" (click)="closeCargo.emit()">
+    <div class="center-dialog-card" (click)="$event.stopPropagation()">
+      <div class="dialog-header">
+        <h4>{{ i18n.t('dashboard.modal.createPallet') }}</h4>
+        <button class="btn-close-dialog" (click)="closeCargo.emit()">✕</button>
+      </div>
+      <div class="dialog-body">
+        <form (ngSubmit)="onSubmitCargo()" #cForm="ngForm" class="dialog-preset-form">
+          <div class="form-group-item">
+            <label for="cName">{{ i18n.t('dashboard.modal.palletLabel') }}</label>
+            <input type="text" id="cName" name="cName" [(ngModel)]="cargoName" [placeholder]="i18n.t('dashboard.modal.palletPlaceholder')" required>
+          </div>
+
+          <div class="form-grid-dimensions">
+            <div class="form-group-item">
+              <label for="cL">{{ i18n.t('dashboard.modal.length') }}</label>
+              <input type="number" id="cL" name="cL" [(ngModel)]="newCargoL" step="0.1" min="0.1" max="10" required>
+            </div>
+            <div class="form-group-item">
+              <label for="cW">{{ i18n.t('dashboard.modal.width') }}</label>
+              <input type="number" id="cW" name="cW" [(ngModel)]="newCargoW" step="0.1" min="0.1" max="10" required>
+            </div>
+            <div class="form-group-item">
+              <label for="cH">{{ i18n.t('dashboard.modal.height') }}</label>
+              <input type="number" id="cH" name="cH" [(ngModel)]="newCargoH" step="0.1" min="0.1" max="10" required>
+            </div>
+          </div>
+
+          <div class="form-grid-secondary">
+            <div class="form-group-item-checkbox">
+              <label class="modal-checkbox-container">
+                <input type="checkbox" name="cStack" [(ngModel)]="cargoStackable">
+                <span class="custom-checkbox-indicator"></span>
+                <span class="checkbox-label-text">{{ i18n.t('dashboard.modal.stackable') }}</span>
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-dialog-submit">{{ i18n.t('dashboard.modal.savePallet') }}</button>
+        </form>
+      </div>
+    </div>
+  </div>
+}

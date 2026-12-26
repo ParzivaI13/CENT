@@ -1,0 +1,258 @@
+/* ═══════════════════════════════════════════════
+   Shared Form, Modal & Badge Styles for Dashboard
+   ═══════════════════════════════════════════════ */
+
+.center-dialog-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg-backdrop);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.center-dialog-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--bg-card-strong);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl);
+  padding: 28px;
+  box-shadow: var(--glass-shadow-heavy);
+  box-sizing: border-box;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  transition: background var(--transition-smooth), border-color var(--transition-smooth);
+}
+
+.dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dialog-header h4 {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.btn-close-dialog {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px;
+  transition: color 0.2s ease;
+}
+
+.btn-close-dialog:hover {
+  color: var(--text-primary);
+}
+
+.dialog-preset-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-group-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.form-group-item label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-transform: uppercase;
+}
+
+.form-group-item input[type="text"],
+.form-group-item input[type="number"],
+.form-group-item select {
+  padding: 11px 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--font-primary);
+  box-sizing: border-box;
+  width: 100%;
+  transition: border-color 0.2s ease;
+}
+
+.form-group-item select option {
+  background: var(--bg-base);
+  color: var(--text-primary);
+}
+
+.form-group-item input:focus,
+.form-group-item select:focus {
+  outline: none;
+  border-color: var(--accent-blue);
+  background-color: var(--bg-input-focus);
+}
+
+.form-grid-dimensions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.form-grid-secondary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: center;
+}
+
+.form-group-item-checkbox {
+  padding-top: 10px;
+}
+
+.modal-checkbox-container {
+  display: flex;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+  gap: 8px;
+  user-select: none;
+}
+
+.modal-checkbox-container input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.custom-checkbox-indicator {
+  height: 18px;
+  width: 18px;
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-light);
+  border-radius: 50%;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.modal-checkbox-container input:checked ~ .custom-checkbox-indicator {
+  background-color: var(--accent-purple);
+  border-color: var(--accent-purple-hover);
+}
+
+.custom-checkbox-indicator::after {
+  content: "";
+  position: absolute;
+  display: none;
+  left: 6px;
+  top: 3px;
+  width: 4px;
+  height: 8px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.modal-checkbox-container input:checked ~ .custom-checkbox-indicator::after {
+  display: block;
+}
+
+.checkbox-label-text {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.btn-dialog-submit {
+  width: 100%;
+  padding: 13px;
+  background: var(--gradient-cta);
+  border: none;
+  border-radius: var(--radius-md);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: var(--font-primary);
+  cursor: pointer;
+  transition: all var(--transition-smooth);
+  box-shadow: 0 4px 12px var(--accent-blue-shadow);
+}
+
+.btn-dialog-submit:hover:not(:disabled) {
+  box-shadow: 0 6px 20px var(--accent-blue-glow);
+  transform: translateY(-1px);
+}
+
+.btn-dialog-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.auto-load-subtitle {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-dim);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.auto-load-empty {
+  padding: 20px 0;
+  text-align: center;
+  color: var(--text-faint);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge-tag-stackable {
+  font-size: 7px;
+  font-weight: 800;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background-color: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-text);
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+.badge-tag-stackable.stacked {
+  background-color: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success-text);
+}
+
+@media (max-width: 768px) {
+  .center-dialog-card {
+    max-width: 92%;
+    padding: 20px;
+    border-radius: var(--radius-lg);
+  }
+
+  .form-grid-secondary {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .form-group-item-checkbox {
+    padding-top: 0;
+  }
+}

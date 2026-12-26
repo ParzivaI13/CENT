@@ -1,6 +1,11 @@
 import { Injectable, inject } from '@angular/core';
-import { CargoPreset, TrailerPreset, LayoutSnapshot, LayoutPalletInfo } from './storage.service';
-import { PlacedPalletExportData } from '../components/three-canvas/three-canvas';
+import {
+  TrailerPreset,
+  LayoutSnapshot,
+  LayoutPalletInfo,
+  PlacedPalletExportData,
+} from '../models/cargo.models';
+import { ensureHexColor, randomHexColor } from '../utils/color.utils';
 import { I18nService } from './i18n.service';
 
 export interface PalletLayerGroup {
@@ -293,7 +298,7 @@ export class ExportService {
       svg += `
   <!-- Pallet #${p.number} -->
   <g>
-    <rect x="${palletSvgX}" y="${palletSvgY}" width="${palletSvgW}" height="${palletSvgH}" rx="3" fill="${p.color}" fill-opacity="0.92" stroke="#0f172a" stroke-width="2"/>
+    <rect x="${palletSvgX}" y="${palletSvgY}" width="${palletSvgW}" height="${palletSvgH}" rx="3" fill="${this.escapeXml(ensureHexColor(p.color))}" fill-opacity="0.92" stroke="#0f172a" stroke-width="2"/>
     <text x="${centerX}" y="${centerY - 8}" class="pallet-num">#${p.number}</text>
     <text x="${centerX}" y="${centerY + 10}" class="pallet-dim">${widthMm}×${lengthMm} mm</text>
   </g>`;
@@ -353,7 +358,7 @@ export class ExportService {
 
       svg += `
     <!-- Legend Item #${p.number} -->
-    <circle cx="${legendLeft + 30}" cy="${rowY - 4}" r="6" fill="${p.color}" stroke="#0f172a" stroke-width="1"/>
+    <circle cx="${legendLeft + 30}" cy="${rowY - 4}" r="6" fill="${this.escapeXml(ensureHexColor(p.color))}" stroke="#0f172a" stroke-width="1"/>
     <text x="${legendLeft + 44}" y="${rowY}" class="legend-row-text" font-weight="700">#${p.number}</text>
     <text x="${legendLeft + 70}" y="${rowY}" class="legend-row-text">${this.escapeXml(displayName)}</text>
     <text x="${legendLeft + 310}" y="${rowY}" class="legend-row-text">${wMm} × ${lMm} × ${hMm} mm</text>
@@ -514,7 +519,7 @@ export class ExportService {
       const length = Number(item.length) || (Number(item.lengthMm) ? Number(item.lengthMm) / 1000 : 1.2);
       const width = Number(item.width) || (Number(item.widthMm) ? Number(item.widthMm) / 1000 : 1.0);
       const height = Number(item.height) || (Number(item.heightMm) ? Number(item.heightMm) / 1000 : 1.6);
-      const color = item.color || `hsl(${Math.floor(Math.random() * 360)}, 70%, 55%)`;
+      const color = item.color ? ensureHexColor(item.color) : randomHexColor();
       const name = item.name || `Pallet #${item.number ?? idx + 1}`;
       const id = item.id || `pallet-${crypto.randomUUID().substring(0, 8)}`;
 

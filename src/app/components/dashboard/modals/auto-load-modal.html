@@ -1,0 +1,81 @@
+<div class="center-dialog-backdrop" (click)="closed.emit()">
+  <div class="center-dialog-card auto-load-dialog" (click)="$event.stopPropagation()">
+    <div class="dialog-header">
+      <h4>{{ i18n.t('dashboard.modal.autoLoadout') }}</h4>
+      <button class="btn-close-dialog" (click)="closed.emit()">✕</button>
+    </div>
+    <div class="dialog-body">
+      <p class="auto-load-subtitle">{{ i18n.t('dashboard.modal.autoLoadSubtitle') }}</p>
+
+      <div class="form-group-item algo-select-group">
+        <label for="autoLoadAlgo">{{ i18n.t('packing.algorithmLabel') }}</label>
+        <select
+          id="autoLoadAlgo"
+          class="algo-select"
+          [ngModel]="packingRegistry.selectedAlgorithmId()"
+          (ngModelChange)="onAlgorithmChange($event)">
+          @for (algo of packingRegistry.algorithms(); track algo.id) {
+            <option [value]="algo.id">{{ i18n.t(algo.nameKey) }}</option>
+          }
+        </select>
+        @if (packingRegistry.selectedAlgorithm(); as algo) {
+          <p class="algo-desc">{{ i18n.t(algo.descriptionKey) }}</p>
+        }
+      </div>
+
+      @if (cargoTypes().length === 0) {
+        <div class="auto-load-empty">
+          <span>{{ i18n.t('dashboard.modal.noPresets') }}</span>
+        </div>
+      }
+
+      @if (cargoTypes().length > 0) {
+        <div class="auto-load-list">
+          @for (item of autoLoadItems; track item.preset.id) {
+            <div class="auto-load-item">
+              <div class="auto-load-item-color" [style.background-color]="item.preset.color"></div>
+              <div class="auto-load-item-info">
+                <span class="auto-load-item-name">
+                  {{ item.preset.name }}
+                  <span class="badge-tag-stackable" [class.stacked]="item.preset.stackable">{{ item.preset.stackable ? i18n.t('dashboard.stack') : i18n.t('common.no') }}</span>
+                </span>
+                <span class="auto-load-item-dims">{{ item.preset.width }}m × {{ item.preset.length }}m × {{ item.preset.height }}m</span>
+              </div>
+              <div class="qty-stepper">
+                <button class="qty-btn" (click)="decrementQty(item)" [disabled]="item.quantity <= 0">−</button>
+                <span class="qty-value">{{ item.quantity }}</span>
+                <button class="qty-btn" (click)="incrementQty(item)">+</button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @if (result(); as res) {
+        <div class="auto-load-result">
+          @if (res.placed === res.total) {
+            <span class="result-success">{{ getResultText() }}</span>
+          } @else {
+            <span class="result-partial">{{ getResultText() }}</span>
+          }
+        </div>
+      }
+
+      @if (!result()) {
+        <div class="auto-load-actions">
+          <button class="btn-dialog-cancel" (click)="closed.emit()">{{ i18n.t('common.cancel') }}</button>
+          <button class="btn-dialog-submit btn-solve"
+                  (click)="onSolve()"
+                  [disabled]="getTotalQty() === 0">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="solve-icon"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+            {{ i18n.t('dashboard.modal.solveAndLoad') }}
+          </button>
+        </div>
+      } @else {
+        <div class="auto-load-actions">
+          <button class="btn-dialog-submit" (click)="closed.emit()">{{ i18n.t('common.close') }}</button>
+        </div>
+      }
+    </div>
+  </div>
+</div>

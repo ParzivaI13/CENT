@@ -1,0 +1,33 @@
+<div class="center-dialog-backdrop" (click)="closed.emit()">
+  <div class="center-dialog-card history-dialog" (click)="$event.stopPropagation()">
+    <div class="dialog-header">
+      <h4>{{ i18n.t('dashboard.modal.historyTitle') }}</h4>
+      <button class="btn-close-dialog" (click)="closed.emit()">✕</button>
+    </div>
+    <div class="dialog-body">
+      <p class="auto-load-subtitle">{{ i18n.t('dashboard.modal.historySubtitle') }}</p>
+
+      @if (layoutHistory().length === 0) {
+        <div class="auto-load-empty">
+          <span>{{ i18n.t('dashboard.modal.noHistory') }}</span>
+        </div>
+      }
+
+      @if (layoutHistory().length > 0) {
+        <div class="history-list">
+          @for (snapshot of layoutHistory(); track snapshot.id) {
+            <div class="history-item">
+              <div class="history-item-info">
+                <span class="history-item-date">{{ formatDate(snapshot.timestamp) }}</span>
+                <span class="history-item-count">{{ snapshot.pallets.length }} {{ i18n.t('dashboard.modal.palletsCount') }}</span>
+              </div>
+              <button class="btn-dialog-submit btn-history-restore" (click)="restore.emit(snapshot)">
+                {{ i18n.t('dashboard.modal.restoreBtn') }}
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>

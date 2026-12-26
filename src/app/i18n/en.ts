@@ -123,13 +123,24 @@ export const en: Record<string, string> = {
   'theme.dark': 'Dark',
   'theme.light': 'Light',
 
+  // ─── Packing Algorithms ───────────────────────────────
+  'packing.algorithmLabel': 'Algorithm',
+  'packing.algo.maxrects2d.name': '2D MaxRects (Top View)',
+  'packing.algo.maxrects2d.desc': 'Deterministic 2D floor packing minimizing used length.',
+  'packing.algo.rowStrip2d.name': '2D Row Strip',
+  'packing.algo.rowStrip2d.desc': 'Groups identical pallets into optimal width rows.',
+  'packing.algo.stacking3d.name': '3D Stacking',
+  'packing.algo.stacking3d.desc': 'Multi-layer anchor packing with stackable pallets.',
+
   // ─── Export & Import ──────────────────────────────────
   'dashboard.exportJpg': 'Export 2D (JPG)',
   'dashboard.exportJson': 'Export Pallets (JSON)',
   'dashboard.importJson': 'Import Pallets (JSON)',
   'dashboard.exportingJpg': 'Generating 2D JPG images...',
   'toast.exportJpgSuccess': 'Exported {count} layer images successfully',
+  'toast.exportJpgError': 'Failed to export JPG images.',
   'toast.exportJsonSuccess': 'Pallet list exported successfully',
+  'toast.exportJsonError': 'Failed to export JSON file.',
   'toast.importJsonSuccess': 'Imported {count} pallets successfully',
   'toast.importJsonError': 'Failed to import pallet file. Invalid format.',
   'toast.noPalletsToExport': 'No pallets on the scene to export.',

@@ -123,13 +123,24 @@ export const uk: Record<string, string> = {
   'theme.dark': 'Темна',
   'theme.light': 'Світла',
 
+  // ─── Packing Algorithms ───────────────────────────────
+  'packing.algorithmLabel': 'Алгоритм',
+  'packing.algo.maxrects2d.name': '2D MaxRects (Вид зверху)',
+  'packing.algo.maxrects2d.desc': 'Детерміноване 2D укладання на підлогу з мінімальною довжиною.',
+  'packing.algo.rowStrip2d.name': '2D Рядами',
+  'packing.algo.rowStrip2d.desc': 'Групує однакові палети в оптимальні ряди по ширині.',
+  'packing.algo.stacking3d.name': '3D Штабелювання',
+  'packing.algo.stacking3d.desc': 'Багатошарове укладання для палет зі штабелюванням.',
+
   // ─── Export & Import ──────────────────────────────────
   'dashboard.exportJpg': 'Експорт 2D (JPG)',
   'dashboard.exportJson': 'Експорт палет (JSON)',
   'dashboard.importJson': 'Імпорт палет (JSON)',
   'dashboard.exportingJpg': 'Генерація 2D JPG зображень...',
   'toast.exportJpgSuccess': 'Успішно експортовано {count} шарів',
+  'toast.exportJpgError': 'Помилка експорту JPG зображень.',
   'toast.exportJsonSuccess': 'Список палет успішно експортовано',
+  'toast.exportJsonError': 'Помилка експорту JSON файлу.',
   'toast.importJsonSuccess': 'Успішно імпортовано {count} палет',
   'toast.importJsonError': 'Помилка імпорту файлу палет. Невірний формат.',
   'toast.noPalletsToExport': 'На сцені немає палет для експорту.',

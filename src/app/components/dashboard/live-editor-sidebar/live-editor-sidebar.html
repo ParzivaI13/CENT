@@ -1,0 +1,75 @@
+<aside class="floating-left-sidebar" [class.show-mobile]="showMobile()" (click)="$event.stopPropagation()">
+  <!-- Trailer Dimensions Section -->
+  <div class="sidebar-panel-section">
+    <div class="sidebar-panel-header">
+      <h4>{{ i18n.t('editor.trailerTitle') }}</h4>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="sidebar-panel-header-icon">
+        <rect x="1" y="3" width="15" height="13" rx="2" ry="2"></rect>
+        <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+      </svg>
+    </div>
+    <div class="form-grid-dimensions">
+      <div class="form-group-item">
+        <label>{{ i18n.t('editor.length') }}</label>
+        <input type="number" [(ngModel)]="liveTrailerL" (ngModelChange)="onTrailerDimChange()" step="0.1" min="1.0">
+      </div>
+      <div class="form-group-item">
+        <label>{{ i18n.t('editor.width') }}</label>
+        <input type="number" [(ngModel)]="liveTrailerW" (ngModelChange)="onTrailerDimChange()" step="0.1" min="1.0">
+      </div>
+      <div class="form-group-item">
+        <label>{{ i18n.t('editor.height') }}</label>
+        <input type="number" [(ngModel)]="liveTrailerH" (ngModelChange)="onTrailerDimChange()" step="0.1" min="1.0">
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-panel-divider"></div>
+
+  <!-- Custom Pallet Section -->
+  <div class="sidebar-panel-section">
+    <div class="sidebar-panel-header">
+      <h4>{{ i18n.t('editor.customPalletSection') }}</h4>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="sidebar-panel-header-icon">
+        <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+      </svg>
+    </div>
+    <div class="form-group-item custom-pallet-name-group">
+      <label>{{ i18n.t('editor.palletName') }}</label>
+      <input type="text" [(ngModel)]="customPalletName" (input)="onCustomPalletNameInput()" [placeholder]="i18n.t('editor.customPalletTitle')">
+    </div>
+    <div class="form-grid-dimensions">
+      <div class="form-group-item">
+        <label>{{ i18n.t('editor.length') }}</label>
+        <input type="number" [(ngModel)]="customPalletL" step="0.1" min="0.1">
+      </div>
+      <div class="form-group-item">
+        <label>{{ i18n.t('editor.width') }}</label>
+        <input type="number" [(ngModel)]="customPalletW" step="0.1" min="0.1">
+      </div>
+      <div class="form-group-item">
+        <label>{{ i18n.t('editor.height') }}</label>
+        <input type="number" [(ngModel)]="customPalletH" step="0.1" min="0.1">
+      </div>
+    </div>
+
+    <div class="form-grid-secondary">
+      <div class="form-group-item-checkbox">
+        <label class="modal-checkbox-container">
+          <input type="checkbox" [(ngModel)]="customPalletStackable">
+          <span class="custom-checkbox-indicator"></span>
+          <span class="checkbox-label-text">{{ i18n.t('editor.stackable') }}</span>
+        </label>
+      </div>
+    </div>
+
+    <button class="btn-dialog-submit btn-sidebar-spawn" (click)="onSpawnCustom()">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="sidebar-spawn-icon">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      {{ i18n.t('editor.spawnCustom') }}
+    </button>
+  </div>
+</aside>

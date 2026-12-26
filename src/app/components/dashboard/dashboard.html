@@ -1,10 +1,9 @@
 <div class="dashboard-viewport-container" (click)="showTrailersDropdown = false; showCargoDropdown = false">
   <!-- Fullscreen WebGL Viewport Canvas -->
   <main class="webgl-viewport-wrapper">
-    <app-three-canvas 
-      [activeMode]="activeMode" 
+    <app-three-canvas
+      [activeMode]="activeMode"
       [activeTrailer]="activeTrailer"
-      [userId]="userId"
       [autoOptimizeAll]="autoOptimizeAll"
       (palletSelected)="onPalletSelected($event)"
       (edgeHoverRotate)="onEdgeHoverRotate($event)"
@@ -16,7 +15,7 @@
 
   <!-- Floating Overlays UI -->
   <div class="floating-ui-container">
-    
+
     <!-- Floating Header Navigation Panel -->
     <header class="floating-header" (click)="$event.stopPropagation()">
       <div class="header-brand">
@@ -45,13 +44,12 @@
             <span>{{ i18n.t('dashboard.trailers') }}</span>
             <span class="active-trailer-badge">{{ activeTrailer.length }}m</span>
           </button>
-          
+
           <!-- Pop-Down Horizontal Selector Dropdown: Trailers -->
           <div class="horizontal-dropdown-panel trailers-dropdown" [class.show]="showTrailersDropdown" (click)="$event.stopPropagation()">
             <div class="dropdown-inner-scroll" (wheel)="onHorizontalScroll($event)">
-              <!-- Default Trailer Card -->
-              <div class="horizontal-preset-item-card" 
-                   [class.card-active]="activeTrailer.id === 'default'" 
+              <div class="horizontal-preset-item-card"
+                   [class.card-active]="activeTrailer.id === 'default'"
                    (click)="selectDefaultTrailer()">
                 <div class="preset-card-body">
                   <span class="preset-name">{{ i18n.t('dashboard.defaultTrailer') }}</span>
@@ -59,9 +57,8 @@
                 </div>
               </div>
 
-              <!-- Saved Trailers -->
               @for (t of trailers; track t.id) {
-                <div class="horizontal-preset-item-card" 
+                <div class="horizontal-preset-item-card"
                      [class.card-active]="activeTrailer.id === t.id"
                      (click)="selectTrailer(t)">
                   <div class="preset-card-body">
@@ -72,7 +69,6 @@
                 </div>
               }
 
-              <!-- Add New Trailer Button Card -->
               <div class="horizontal-preset-item-card btn-add-preset-card" (click)="openAddTrailerModal()">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="add-plus-icon"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                 <span class="add-text">{{ i18n.t('dashboard.newTrailer') }}</span>
@@ -90,12 +86,11 @@
           <!-- Pop-Down Horizontal Selector Dropdown: Pallets -->
           <div class="horizontal-dropdown-panel pallets-dropdown" [class.show]="showCargoDropdown" (click)="$event.stopPropagation()">
             <div class="dropdown-inner-scroll" (wheel)="onHorizontalScroll($event)">
-              <!-- Saved Pallet profiles — click to spawn -->
               @for (c of cargoTypes; track c.id) {
-                <div class="horizontal-preset-item-card pallet-spawn-card" 
+                <div class="horizontal-preset-item-card pallet-spawn-card"
                      (click)="spawnFromPreset(c)">
                   <div class="preset-indicator-color-bar" [style.background-color]="c.color"></div>
-                  <div class="preset-card-body" style="padding-left: 10px;">
+                  <div class="preset-card-body preset-card-body-offset">
                     <span class="preset-name">
                       {{ c.name }}
                       <span class="badge-tag-stackable" [class.stacked]="c.stackable">{{ c.stackable ? i18n.t('dashboard.stack') : i18n.t('common.no') }}</span>
@@ -106,7 +101,6 @@
                 </div>
               }
 
-              <!-- Add New Pallet Button Card -->
               <div class="horizontal-preset-item-card btn-add-preset-card" (click)="openAddCargoModal()">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="add-plus-icon"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                 <span class="add-text">{{ i18n.t('dashboard.newPallet') }}</span>
@@ -137,7 +131,19 @@
         <button class="btn-header-action btn-clear-all" (click)="clearAllPallets()" [title]="i18n.t('dashboard.clearAll')">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="header-act-icon"><path d="M19 7l-.867 12.142A2 2 0 0 1 16.138 21H7.862a2 2 0 0 1-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v3M4 7h16"></path></svg>
         </button>
-        
+
+        <!-- Packing Algorithm Select -->
+        <select
+          class="header-algo-select"
+          [ngModel]="packingRegistry.selectedAlgorithmId()"
+          (ngModelChange)="packingRegistry.selectAlgorithm($event)"
+          [attr.aria-label]="i18n.t('packing.algorithmLabel')"
+          [title]="i18n.t('packing.algorithmLabel')">
+          @for (algo of packingRegistry.algorithms(); track algo.id) {
+            <option [value]="algo.id">{{ i18n.t(algo.nameKey) }}</option>
+          }
+        </select>
+
         <!-- Re-optimize button -->
         <button class="btn-header-action btn-clear-all" (click)="reoptimizeScene()" [title]="i18n.t('dashboard.reoptimize')">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="header-act-icon"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
@@ -163,7 +169,6 @@
 
       <!-- Right User Actions -->
       <div class="header-user-badge">
-        <!-- Theme toggle -->
         <button class="btn-header-setting" (click)="themeService.toggleTheme()" [title]="i18n.t(themeService.theme() === 'dark' ? 'theme.light' : 'theme.dark')">
           @if (themeService.theme() === 'dark') {
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="header-setting-icon"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
@@ -173,7 +178,6 @@
           <span>{{ i18n.t(themeService.theme() === 'dark' ? 'theme.dark' : 'theme.light') }}</span>
         </button>
 
-        <!-- Language toggle -->
         <button class="btn-header-setting" (click)="i18n.toggleLang()">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="header-setting-icon"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
           <span>{{ i18n.t('lang.' + i18n.lang()) }}</span>
@@ -190,81 +194,14 @@
     </header>
 
     <!-- Left Sidebar: Live Editor -->
-    <aside class="floating-left-sidebar" [class.show-mobile]="showSidebarMobile" (click)="$event.stopPropagation()">
-      <!-- Trailer Dimensions Section -->
-      <div class="sidebar-panel-section">
-        <div class="sidebar-panel-header">
-          <h4>{{ i18n.t('editor.trailerTitle') }}</h4>
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="sidebar-panel-header-icon">
-            <rect x="1" y="3" width="15" height="13" rx="2" ry="2"></rect>
-            <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
-          </svg>
-        </div>
-        <div class="form-grid-dimensions">
-          <div class="form-group-item">
-            <label>{{ i18n.t('editor.length') }}</label>
-            <input type="number" [(ngModel)]="liveTrailerL" (ngModelChange)="onLiveTrailerEdit()" step="0.1" min="1.0">
-          </div>
-          <div class="form-group-item">
-            <label>{{ i18n.t('editor.width') }}</label>
-            <input type="number" [(ngModel)]="liveTrailerW" (ngModelChange)="onLiveTrailerEdit()" step="0.1" min="1.0">
-          </div>
-          <div class="form-group-item">
-            <label>{{ i18n.t('editor.height') }}</label>
-            <input type="number" [(ngModel)]="liveTrailerH" (ngModelChange)="onLiveTrailerEdit()" step="0.1" min="1.0">
-          </div>
-        </div>
-      </div>
-
-      <div class="sidebar-panel-divider"></div>
-
-      <!-- Custom Pallet Section -->
-      <div class="sidebar-panel-section">
-        <div class="sidebar-panel-header">
-          <h4>{{ i18n.t('editor.customPalletSection') }}</h4>
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="sidebar-panel-header-icon">
-            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-          </svg>
-        </div>
-        <div class="form-group-item custom-pallet-name-group">
-          <label>{{ i18n.t('editor.palletName') }}</label>
-          <input type="text" [(ngModel)]="customPalletName" (input)="onCustomPalletNameInput()" [placeholder]="i18n.t('editor.customPalletTitle')">
-        </div>
-        <div class="form-grid-dimensions">
-          <div class="form-group-item">
-            <label>{{ i18n.t('editor.length') }}</label>
-            <input type="number" [(ngModel)]="customPalletL" step="0.1" min="0.1">
-          </div>
-          <div class="form-group-item">
-            <label>{{ i18n.t('editor.width') }}</label>
-            <input type="number" [(ngModel)]="customPalletW" step="0.1" min="0.1">
-          </div>
-          <div class="form-group-item">
-            <label>{{ i18n.t('editor.height') }}</label>
-            <input type="number" [(ngModel)]="customPalletH" step="0.1" min="0.1">
-          </div>
-        </div>
-
-        <div class="form-grid-secondary">
-          <div class="form-group-item-checkbox">
-            <label class="modal-checkbox-container">
-              <input type="checkbox" [(ngModel)]="customPalletStackable">
-              <span class="custom-checkbox-indicator"></span>
-              <span class="checkbox-label-text">{{ i18n.t('editor.stackable') }}</span>
-            </label>
-          </div>
-        </div>
-
-        <button class="btn-dialog-submit btn-sidebar-spawn" (click)="spawnCustomPallet()">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="sidebar-spawn-icon">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-          {{ i18n.t('editor.spawnCustom') }}
-        </button>
-      </div>
-    </aside>
+    <app-live-editor-sidebar
+      [(liveTrailerL)]="liveTrailerL"
+      [(liveTrailerW)]="liveTrailerW"
+      [(liveTrailerH)]="liveTrailerH"
+      [showMobile]="showSidebarMobile"
+      (trailerEdit)="onLiveTrailerEdit()"
+      (spawnCustom)="spawnCustomPallet($event)">
+    </app-live-editor-sidebar>
 
     <!-- Undo / Redo floating bar right of the sidebar -->
     <div class="history-actions-bar">
@@ -276,7 +213,6 @@
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="history-icon"><polyline points="15 14 20 9 15 4"></polyline><path d="M4 20v-7a4 4 0 0 1 4-4h12"></path></svg>
       </button>
     </div>
-
 
     <!-- Floating Action Bar: appears when a pallet is selected -->
     <div class="floating-action-bar" [class.show]="selectedPalletId !== null">
@@ -293,8 +229,8 @@
 
     <!-- Edge-Hover Rotate Button (absolute positioned via JS coords) -->
     @if (edgeRotatePos) {
-      <button class="edge-rotate-btn" 
-              [style.left.px]="edgeRotatePos.x" 
+      <button class="edge-rotate-btn"
+              [style.left.px]="edgeRotatePos.x"
               [style.top.px]="edgeRotatePos.y"
               (click)="edgeRotate()">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="edge-rotate-icon"><path d="M21.5 2v6h-6"></path><path d="M21.34 15.57a10 10 0 1 1-.57-8.38"></path></svg>
@@ -312,59 +248,20 @@
 
     <!-- Right Sidebar: Pallet List -->
     @if (palletList.length > 0) {
-      <aside class="floating-right-sidebar" [class.show-mobile]="showPalletListMobile" (click)="$event.stopPropagation()">
-        <div class="sidebar-panel-header">
-          <h4>{{ i18n.t('sidebar.palletList') }} ({{ palletList.length }})</h4>
-          <div class="sidebar-header-actions">
-            <button class="btn-sidebar-icon-action" (click)="export2dJpg()" [disabled]="isExportingJpg" [title]="i18n.t('dashboard.exportJpg')">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-sm"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-            </button>
-            <button class="btn-sidebar-icon-action" (click)="exportPalletListJson()" [title]="i18n.t('dashboard.exportJson')">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-sm"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-            </button>
-            <button class="btn-sidebar-icon-action" (click)="triggerImportJson()" [title]="i18n.t('dashboard.importJson')">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-sm"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-            </button>
-          </div>
-        </div>
-        <div class="right-sidebar-scroll">
-          @for (p of palletList; track p.id) {
-            <div class="pallet-list-item" 
-                 [class.pallet-list-item-selected]="selectedPalletId === p.id"
-                 (click)="onSidebarPalletClick(p.id)">
-              <div class="pallet-list-item-header">
-                <div class="pallet-list-color-dot" [style.background-color]="p.color"></div>
-                <span class="pallet-list-number">#{{ p.number }}</span>
-                <input type="text" 
-                       class="pallet-list-name-input" 
-                       [(ngModel)]="p.name" 
-                       (ngModelChange)="onSidebarPalletNameChange(p)" 
-                       (click)="$event.stopPropagation()"
-                       [title]="p.name">
-                <button class="btn-pallet-list-delete" (click)="deleteSidebarPallet(p.id); $event.stopPropagation()">✕</button>
-              </div>
-              <div class="pallet-list-edit-row">
-                <div class="pallet-list-dim-group">
-                  <label>{{ i18n.t('editor.length') }}</label>
-                  <input type="number" [(ngModel)]="p.length" (ngModelChange)="onSidebarPalletDimChange(p)" step="0.1" min="0.1">
-                </div>
-                <div class="pallet-list-dim-group">
-                  <label>{{ i18n.t('editor.width') }}</label>
-                  <input type="number" [(ngModel)]="p.width" (ngModelChange)="onSidebarPalletDimChange(p)" step="0.1" min="0.1">
-                </div>
-                <div class="pallet-list-dim-group">
-                  <label>{{ i18n.t('editor.height') }}</label>
-                  <input type="number" [(ngModel)]="p.height" (ngModelChange)="onSidebarPalletDimChange(p)" step="0.1" min="0.1">
-                </div>
-                <div class="pallet-list-dim-group pallet-list-color-group">
-                  <label>{{ i18n.t('editor.customColor') }}</label>
-                  <input type="color" [ngModel]="p.color" (ngModelChange)="p.color = $event; onSidebarPalletColorChange(p)">
-                </div>
-              </div>
-            </div>
-          }
-        </div>
-      </aside>
+      <app-pallet-list-sidebar
+        [palletList]="palletList"
+        [selectedPalletId]="selectedPalletId"
+        [showMobile]="showPalletListMobile"
+        [isExportingJpg]="isExportingJpg"
+        (palletSelect)="onSidebarPalletClick($event)"
+        (palletNameChange)="onSidebarPalletNameChange($event)"
+        (palletDimChange)="onSidebarPalletDimChange($event)"
+        (palletColorChange)="onSidebarPalletColorChange($event)"
+        (palletDelete)="deleteSidebarPallet($event)"
+        (exportJpg)="export2dJpg()"
+        (exportJson)="exportPalletListJson()"
+        (importJson)="triggerImportJson()">
+      </app-pallet-list-sidebar>
     }
 
     <!-- Pallet List Toggle FAB for Mobile -->
@@ -378,7 +275,7 @@
       </button>
     }
 
-    <!-- Sidebar Toggle FAB for Mobile (bottom-left circular button) -->
+    <!-- Sidebar Toggle FAB for Mobile -->
     <button class="btn-sidebar-mobile-fab" (click)="toggleSidebarMobile()" title="Editor">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="auto-load-icon">
         <path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
@@ -387,193 +284,32 @@
 
     <!-- Auto-Loadout Modal -->
     @if (showAutoLoadModal) {
-      <div class="center-dialog-backdrop" (click)="closeAutoLoadModal()">
-        <div class="center-dialog-card auto-load-dialog" (click)="$event.stopPropagation()">
-          <div class="dialog-header">
-            <h4>{{ i18n.t('dashboard.modal.autoLoadout') }}</h4>
-            <button class="btn-close-dialog" (click)="closeAutoLoadModal()">✕</button>
-          </div>
-          <div class="dialog-body">
-            <p class="auto-load-subtitle">{{ i18n.t('dashboard.modal.autoLoadSubtitle') }}</p>
-
-            @if (cargoTypes.length === 0) {
-              <div class="auto-load-empty">
-                <span>{{ i18n.t('dashboard.modal.noPresets') }}</span>
-              </div>
-            }
-
-            @if (cargoTypes.length > 0) {
-              <div class="auto-load-list">
-                @for (item of autoLoadItems; track item.preset.id) {
-                  <div class="auto-load-item">
-                    <div class="auto-load-item-color" [style.background-color]="item.preset.color"></div>
-                    <div class="auto-load-item-info">
-                      <span class="auto-load-item-name">
-                        {{ item.preset.name }}
-                        <span class="badge-tag-stackable" [class.stacked]="item.preset.stackable">{{ item.preset.stackable ? i18n.t('dashboard.stack') : i18n.t('common.no') }}</span>
-                      </span>
-                      <span class="auto-load-item-dims">{{ item.preset.width }}m × {{ item.preset.length }}m × {{ item.preset.height }}m</span>
-                    </div>
-                    <div class="qty-stepper">
-                      <button class="qty-btn" (click)="decrementQty(item)" [disabled]="item.quantity <= 0">−</button>
-                      <span class="qty-value">{{ item.quantity }}</span>
-                      <button class="qty-btn" (click)="incrementQty(item)">+</button>
-                    </div>
-                  </div>
-                }
-              </div>
-            }
-
-            @if (autoLoadResult) {
-              <div class="auto-load-result">
-                @if (autoLoadResult.placed === autoLoadResult.total) {
-                  <span class="result-success">{{ getAutoLoadResultText() }}</span>
-                } @else {
-                  <span class="result-partial">{{ getAutoLoadResultText() }}</span>
-                }
-              </div>
-            }
-
-            @if (!autoLoadResult) {
-              <div class="auto-load-actions">
-                <button class="btn-dialog-cancel" (click)="closeAutoLoadModal()">{{ i18n.t('common.cancel') }}</button>
-                <button class="btn-dialog-submit btn-solve" 
-                        (click)="executeAutoLoad()" 
-                        [disabled]="getTotalAutoLoadQty() === 0">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="solve-icon"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
-                  {{ i18n.t('dashboard.modal.solveAndLoad') }}
-                </button>
-              </div>
-            } @else {
-              <div class="auto-load-actions">
-                <button class="btn-dialog-submit" (click)="closeAutoLoadModal()">{{ i18n.t('common.close') }}</button>
-              </div>
-            }
-          </div>
-        </div>
-      </div>
+      <app-auto-load-modal
+        [cargoTypes]="cargoTypes"
+        [result]="autoLoadResult"
+        (closed)="closeAutoLoadModal()"
+        (solve)="executeAutoLoad($event)">
+      </app-auto-load-modal>
     }
 
     <!-- History / Layouts Restore Modal -->
     @if (showHistoryModal) {
-      <div class="center-dialog-backdrop" (click)="closeHistoryModal()">
-        <div class="center-dialog-card history-dialog" (click)="$event.stopPropagation()">
-          <div class="dialog-header">
-            <h4>{{ i18n.t('dashboard.modal.historyTitle') }}</h4>
-            <button class="btn-close-dialog" (click)="closeHistoryModal()">✕</button>
-          </div>
-          <div class="dialog-body">
-            <p class="auto-load-subtitle">{{ i18n.t('dashboard.modal.historySubtitle') }}</p>
-
-            @if (layoutHistory.length === 0) {
-              <div class="auto-load-empty">
-                <span>{{ i18n.t('dashboard.modal.noHistory') }}</span>
-              </div>
-            }
-
-            @if (layoutHistory.length > 0) {
-              <div class="history-list">
-                @for (snapshot of layoutHistory; track snapshot.id) {
-                  <div class="history-item">
-                    <div class="history-item-info">
-                      <span class="history-item-date">{{ formatDate(snapshot.timestamp) }}</span>
-                      <span class="history-item-count">{{ snapshot.pallets.length }} {{ i18n.t('dashboard.modal.palletsCount') }}</span>
-                    </div>
-                    <button class="btn-dialog-submit btn-history-restore" (click)="restoreLayout(snapshot)">
-                      {{ i18n.t('dashboard.modal.restoreBtn') }}
-                    </button>
-                  </div>
-                }
-              </div>
-            }
-          </div>
-        </div>
-      </div>
+      <app-history-modal
+        [layoutHistory]="layoutHistory"
+        (closed)="closeHistoryModal()"
+        (restore)="restoreLayout($event)">
+      </app-history-modal>
     }
 
-    <!-- Centered Glassmorphic Modal popup: Add Trailer -->
-    @if (showAddTrailerModal) {
-      <div class="center-dialog-backdrop" (click)="closeAddTrailerModal()">
-        <div class="center-dialog-card" (click)="$event.stopPropagation()">
-          <div class="dialog-header">
-            <h4>{{ i18n.t('dashboard.modal.createTrailer') }}</h4>
-            <button class="btn-close-dialog" (click)="closeAddTrailerModal()">✕</button>
-          </div>
-          <div class="dialog-body">
-            <form (ngSubmit)="addTrailer()" #tForm="ngForm" class="dialog-preset-form">
-              <div class="form-group-item">
-                <label for="tName">{{ i18n.t('dashboard.modal.profileLabel') }}</label>
-                <input type="text" id="tName" name="tName" [(ngModel)]="trailerName" [placeholder]="i18n.t('dashboard.modal.profilePlaceholder')" required>
-              </div>
-              
-              <div class="form-grid-dimensions">
-                <div class="form-group-item">
-                  <label for="tL">{{ i18n.t('dashboard.modal.length') }}</label>
-                  <input type="number" id="tL" name="tL" [(ngModel)]="newTrailerL" step="0.1" min="1" max="25" required>
-                </div>
-                <div class="form-group-item">
-                  <label for="tW">{{ i18n.t('dashboard.modal.width') }}</label>
-                  <input type="number" id="tW" name="tW" [(ngModel)]="newTrailerW" step="0.1" min="1" max="5" required>
-                </div>
-                <div class="form-group-item">
-                  <label for="tH">{{ i18n.t('dashboard.modal.height') }}</label>
-                  <input type="number" id="tH" name="tH" [(ngModel)]="newTrailerH" step="0.1" min="1" max="5" required>
-                </div>
-              </div>
-
-              <button type="submit" class="btn-dialog-submit">{{ i18n.t('dashboard.modal.saveTrailer') }}</button>
-            </form>
-          </div>
-        </div>
-      </div>
-    }
-
-    <!-- Centered Glassmorphic Modal popup: Add Pallet -->
-    @if (showAddCargoModal) {
-      <div class="center-dialog-backdrop" (click)="closeAddCargoModal()">
-        <div class="center-dialog-card" (click)="$event.stopPropagation()">
-          <div class="dialog-header">
-            <h4>{{ i18n.t('dashboard.modal.createPallet') }}</h4>
-            <button class="btn-close-dialog" (click)="closeAddCargoModal()">✕</button>
-          </div>
-          <div class="dialog-body">
-            <form (ngSubmit)="addCargo()" #cForm="ngForm" class="dialog-preset-form">
-              <div class="form-group-item">
-                <label for="cName">{{ i18n.t('dashboard.modal.palletLabel') }}</label>
-                <input type="text" id="cName" name="cName" [(ngModel)]="cargoName" [placeholder]="i18n.t('dashboard.modal.palletPlaceholder')" required>
-              </div>
-              
-              <div class="form-grid-dimensions">
-                <div class="form-group-item">
-                  <label for="cL">{{ i18n.t('dashboard.modal.length') }}</label>
-                  <input type="number" id="cL" name="cL" [(ngModel)]="newCargoL" step="0.1" min="0.1" max="10" required>
-                </div>
-                <div class="form-group-item">
-                  <label for="cW">{{ i18n.t('dashboard.modal.width') }}</label>
-                  <input type="number" id="cW" name="cW" [(ngModel)]="newCargoW" step="0.1" min="0.1" max="10" required>
-                </div>
-                <div class="form-group-item">
-                  <label for="cH">{{ i18n.t('dashboard.modal.height') }}</label>
-                  <input type="number" id="cH" name="cH" [(ngModel)]="newCargoH" step="0.1" min="0.1" max="10" required>
-                </div>
-              </div>
-
-              <div class="form-grid-secondary">
-                <div class="form-group-item-checkbox">
-                  <label class="modal-checkbox-container">
-                    <input type="checkbox" name="cStack" [(ngModel)]="cargoStackable">
-                    <span class="custom-checkbox-indicator"></span>
-                    <span class="checkbox-label-text">{{ i18n.t('dashboard.modal.stackable') }}</span>
-                  </label>
-                </div>
-              </div>
-
-              <button type="submit" class="btn-dialog-submit">{{ i18n.t('dashboard.modal.savePallet') }}</button>
-            </form>
-          </div>
-        </div>
-      </div>
-    }
+    <!-- Add Trailer & Add Pallet Preset Modals -->
+    <app-preset-modals
+      [showAddTrailer]="showAddTrailerModal"
+      [showAddCargo]="showAddCargoModal"
+      (closeTrailer)="closeAddTrailerModal()"
+      (closeCargo)="closeAddCargoModal()"
+      (saveTrailer)="addTrailer($event)"
+      (saveCargo)="addCargo($event)">
+    </app-preset-modals>
 
   </div>
 
