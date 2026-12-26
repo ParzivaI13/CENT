@@ -307,11 +307,7 @@ export class ThreeCanvas implements OnDestroy, AfterViewInit, OnChanges {
     mesh.userData['width'] = rotated ? preset.length : preset.width;
     mesh.userData['length'] = rotated ? preset.width : preset.length;
 
-    if (wasInside) {
-      this.clampObjectToTrailer(mesh);
-    }
-
-    if (this.checkAABBOverlap(mesh) || (wasInside && this.isOutOfBounds(mesh))) {
+    if (!this.tryPlaceRotatedPallet(mesh, prevPos, wasInside)) {
       mesh.rotation.y = prevRotY;
       mesh.position.copy(prevPos);
       mesh.userData['width'] = prevW;
@@ -322,7 +318,92 @@ export class ThreeCanvas implements OnDestroy, AfterViewInit, OnChanges {
     this.updatePalletVisualState(bundle);
     this.pushHistory();
     this.updateProgressBar();
+    this.emitRotateButtonForSelected();
     return true;
+  }
+
+  private tryPlaceRotatedPallet(mesh: THREE.Mesh, prevPos: THREE.Vector3, wasInside: boolean): boolean {
+    const isValid = () => !this.checkAABBOverlap(mesh) && (!wasInside || !this.isOutOfBounds(mesh));
+
+    mesh.position.copy(prevPos);
+    if (wasInside) {
+      this.clampObjectToTrailer(mesh);
+    }
+    if (isValid()) {
+      return true;
+    }
+
+    const meshId = mesh.userData['id'];
+    const newW = mesh.userData['width'] || 1.0;
+    const newL = mesh.userData['length'] || 1.2;
+    const h1 = mesh.userData['height'] || 1.6;
+    const maxShift = Math.max(newW, newL) + 0.1;
+
+    const candidateX = new Set<number>([prevPos.x]);
+    const candidateZ = new Set<number>([prevPos.z]);
+
+    const addIfNear = (set: Set<number>, val: number, origin: number) => {
+      if (Math.abs(val - origin) <= maxShift) {
+        set.add(val);
+      }
+    };
+
+    if (wasInside) {
+      const halfWidthLimit = Math.max(0, this.trailerW / 2 - newW / 2);
+      const halfLengthLimit = Math.max(0, this.trailerL / 2 - newL / 2);
+      addIfNear(candidateX, halfWidthLimit, prevPos.x);
+      addIfNear(candidateX, -halfWidthLimit, prevPos.x);
+      addIfNear(candidateZ, halfLengthLimit, prevPos.z);
+      addIfNear(candidateZ, -halfLengthLimit, prevPos.z);
+    }
+
+    this.pallets.forEach(bundle => {
+      if (bundle.mesh.userData['id'] === meshId) return;
+      const other = bundle.mesh;
+      const otherW = other.userData['width'] || 1.0;
+      const otherL = other.userData['length'] || 1.2;
+      const h2 = other.userData['height'] || 1.6;
+
+      if (Math.abs(mesh.position.y - other.position.y) >= (h1 / 2 + h2 / 2 - this.COLLISION_SKIN)) {
+        return;
+      }
+
+      addIfNear(candidateX, other.position.x + otherW / 2 + newW / 2, prevPos.x);
+      addIfNear(candidateX, other.position.x - otherW / 2 - newW / 2, prevPos.x);
+      addIfNear(candidateZ, other.position.z + otherL / 2 + newL / 2, prevPos.z);
+      addIfNear(candidateZ, other.position.z - otherL / 2 - newL / 2, prevPos.z);
+    });
+
+    let best: { x: number; z: number; distSq: number } | null = null;
+
+    for (const cx of candidateX) {
+      for (const cz of candidateZ) {
+        mesh.position.x = cx;
+        mesh.position.z = cz;
+        if (wasInside) {
+          this.clampObjectToTrailer(mesh);
+        }
+
+        const dx = mesh.position.x - prevPos.x;
+        const dz = mesh.position.z - prevPos.z;
+        if (Math.abs(dx) > maxShift || Math.abs(dz) > maxShift) continue;
+
+        if (isValid()) {
+          const distSq = dx * dx + dz * dz;
+          if (!best || distSq < best.distSq) {
+            best = { x: mesh.position.x, z: mesh.position.z, distSq };
+          }
+        }
+      }
+    }
+
+    if (best) {
+      mesh.position.x = best.x;
+      mesh.position.z = best.z;
+      return true;
+    }
+
+    return false;
   }
 
   /** Delete the currently selected pallet */
